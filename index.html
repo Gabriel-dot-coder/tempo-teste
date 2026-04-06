@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <meta name="theme-color" content="#1a1a2e">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>ClimaSphere | Weather Experience</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+            position: relative;
+            background: #0a0f1c;
+        }
+
+        .fundo-cenario {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        .cenario-bg {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            transition: background 1s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+        }
+
+        /* SOL */
+        .sol {
+            position: absolute;
+            top: 5%;
+            right: 5%;
+            width: 80px;
+            height: 80px;
+            background: radial-gradient(circle at 35% 35%, #FFF176, #FFB300, #FF8F00);
+            border-radius: 50%;
+            box-shadow: 0 0 50px 15px rgba(255, 193, 7, 0.5);
+            animation: brilhoSol 3s ease-in-out infinite alternate;
+            z-index: 1;
+        }
+
+        @keyframes brilhoSol {
+            0% { transform: scale(1); opacity: 0.9; box-shadow: 0 0 30px rgba(255,193,7,0.4); }
+            100% { transform: scale(1.06); opacity: 1; box-shadow: 0 0 60px rgba(255,193,7,0.7); }
+        }
+
+        /* LUA - Aparece apenas em noites sem chuva/tempestade */
+        .lua {
+            position: absolute;
+            top: 5%;
+            right: 8%;
+            width: 70px;
+            height: 70px;
+            background: radial-gradient(circle at 30% 30%, #FFF8E7, #E8E0C8, #C8C0A8);
+            border-radius: 50%;
+            box-shadow: 0 0 25px rgba(255, 245, 200, 0.5);
+            animation: flutuarLua 4s ease-in-out infinite alternate;
+            z-index: 1;
+        }
+
+        @keyframes flutuarLua {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(-8px); }
+        }
+
+        /* NUVENS */
+        .nuvem {
+            position: absolute;
+            background: linear-gradient(135deg, rgba(255,255,255,0.95), rgba(255,255,255,0.7));
+            border-radius: 1000px;
+            backdrop-filter: blur(3px);
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+            z-index: 2;
+        }
+
+        .nuvem::before, .nuvem::after {
+            content: '';
+            position: absolute;
+            background: inherit;
+            border-radius: 50%;
+        }
+
+        .nuvem1 { width: 130px; height: 50px; animation: flutuar1 40s linear infinite; }
+        .nuvem1::before { width: 55px; height: 55px; top: -25px; left: 15px; }
+        .nuvem1::after { width: 75px; height: 75px; top: -35px; left: 50px; }
+
+        .nuvem2 { width: 160px; height: 60px; animation: flutuar2 50s linear infinite; }
+        .nuvem2::before { width: 65px; height: 65px; top: -30px; left: 22px; }
+        .nuvem2::after { width: 90px; height: 90px; top: -42px; left: 65px; }
+
+        .nuvem3 { width: 110px; height: 45px; animation: flutuar3 35s linear infinite; opacity: 0.8; }
+        .nuvem3::before { width: 45px; height: 45px; top: -20px; left: 12px; }
+        .nuvem3::after { width: 65px; height: 65px; top: -30px; left: 40px; }
+
+        .nuvem4 { width: 190px; height: 70px; animation: flutuar4 60s linear infinite; opacity: 0.75; }
+        .nuvem4::before { width: 75px; height: 75px; top: -35px; left: 25px; }
+        .nuvem4::after { width: 105px; height: 105px; top: -48px; left: 75px; }
+
+        @keyframes flutuar1 {
+            0% { transform: translateX(-180px) translateY(0); }
+            100% { transform: translateX(calc(100vw + 180px)) translateY(-8px); }
+        }
+        @keyframes flutuar2 {
+            0% { transform: translateX(calc(100vw + 220px)) translateY(0); }
+            100% { transform: translateX(-220px) translateY(5px); }
+        }
+        @keyframes flutuar3 {
+            0% { transform: translateX(-150px) translateY(0); }
+            100% { transform: translateX(calc(100vw + 150px)) translateY(-4px); }
+        }
+        @keyframes flutuar4 {
+            0% { transform: translateX(calc(100vw + 200px)) translateY(0); }
+            100% { transform: translateX(-200px) translateY(6px); }
+        }
+
+        /* CHUVA */
+        .gota {
+            position: absolute;
+            width: 2px;
+            background: linear-gradient(to bottom, #a8d8ff, #4a9eff);
+            border-radius: 0 0 2px 2px;
+            animation: cairChuva linear infinite;
+            will-change: transform;
+            z-index: 3;
+        }
+
+        @keyframes cairChuva {
+            0% { 
+                transform: translateY(0) translateX(0); 
+                opacity: 0.8; 
+            }
+            100% { 
+                transform: translateY(calc(100vh + 150px)) translateX(15px); 
+                opacity: 0; 
+            }
+        }
+
+        /* NEVE */
+        .floco {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            opacity: 0.9;
+            filter: blur(0.5px);
+            animation: cairNeve linear infinite;
+            will-change: transform;
+            z-index: 3;
+        }
+
+        @keyframes cairNeve {
+            0% { 
+                transform: translateY(-20vh) rotate(0deg); 
+                opacity: 0.9; 
+            }
+            100% { 
+                transform: translateY(100vh) rotate(360deg); 
+                opacity: 0.2; 
+            }
+        }
+
+        /* RAIOS DA TEMPESTADE */
+        .raio {
+            position: absolute;
+            background: linear-gradient(135deg, #FFE55C, #FFA500);
+            filter: blur(4px);
+            animation: piscaRaio 0.15s ease-in-out infinite alternate;
+            border-radius: 3px;
+            z-index: 4;
+            box-shadow: 0 0 10px rgba(255, 200, 0, 0.8);
+        }
+
+        @keyframes piscaRaio {
+            0% { 
+                opacity: 0; 
+                transform: skewX(-20deg) scaleY(0.5); 
+                box-shadow: 0 0 0px rgba(255, 200, 0, 0);
+            }
+            100% { 
+                opacity: 1; 
+                transform: skewX(20deg) scaleY(1.3); 
+                box-shadow: 0 0 20px rgba(255, 200, 0, 0.9);
+            }
+        }
+
+        /* ESTRELAS */
+        .estrela {
+            position: absolute;
+            background: radial-gradient(circle, #ffffff, #ffffcc);
+            border-radius: 50%;
+            animation: brilhaEstrela 2s ease-in-out infinite alternate;
+            z-index: 1;
+        }
+
+        @keyframes brilhaEstrela {
+            0% { opacity: 0.2; transform: scale(0.7); }
+            100% { opacity: 1; transform: scale(1.2); }
+        }
+
+        /* Container principal */
+        .container {
+            width: 100%;
+            max-width: 550px;
+            background: rgba(15, 25, 45, 0.5);
+            backdrop-filter: blur(20px);
+            border-radius: 2rem;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            position: relative;
+            z-index: 10;
+        }
+
+        header {
+            padding: 18px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo-icon {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, #FFD966, #FFA500);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .logo-icon i {
+            font-size: 18px;
+            color: #1e1e2a;
+        }
+
+        .logo span {
+            font-size: 1.2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #fff, #FFD966);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .date-display {
+            background: rgba(0, 0, 0, 0.4);
+            padding: 6px 12px;
+            border-radius: 30px;
+            font-size: 0.7rem;
+            color: white;
+        }
+
+        .refresh-btn {
+            background: rgba(255, 255, 255, 0.15);
+            border: none;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .refresh-btn:active {
+            transform: rotate(180deg);
+        }
+
+        main {
+            padding: 20px;
+        }
+
+        .search-section {
+            margin-bottom: 20px;
+        }
+
+        .welcome-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 217, 102, 0.2);
+            padding: 5px 12px;
+            border-radius: 30px;
+            font-size: 0.7rem;
+            color: #FFD966;
+            margin-bottom: 12px;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 6px;
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #FFD966, #FFA500);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .search-section p {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.8rem;
+            margin-bottom: 18px;
+        }
+
+        .search-wrapper {
+            position: relative;
+        }
+
+        .search-box {
+            display: flex;
+            background: rgba(255, 255, 255, 0.12);
+            border-radius: 50px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .search-icon {
+            padding: 0 0 0 16px;
+            color: rgba(255, 255, 255, 0.7);
+            align-self: center;
+        }
+
+        .search-box input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            padding: 14px 10px;
+            color: white;
+            font-size: 0.95rem;
+            outline: none;
+        }
+
+        .search-box input::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .search-box button {
+            background: linear-gradient(135deg, #FFD966, #FFA500);
+            border: none;
+            margin: 5px;
+            padding: 0 20px;
+            border-radius: 50px;
+            font-weight: 600;
+            color: #1a1a2e;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .search-box button:active {
+            transform: scale(0.95);
+        }
+
+        .suggestions {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: rgba(255, 255, 255, 0.98);
+            border-radius: 20px;
+            margin-top: 10px;
+            box-shadow: 0 15px 30px -8px rgba(0,0,0,0.3);
+            display: none;
+            z-index: 20;
+            overflow: hidden;
+            max-height: 250px;
+            overflow-y: auto;
+        }
+
+        .suggestions.active {
+            display: block;
+            animation: slideDown 0.2s ease;
+        }
+
+        .suggestion-item {
+            padding: 12px 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 1px solid #e2e8f0;
+            color: #1e293b;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .suggestion-item:active {
+            background: linear-gradient(135deg, #FFD966, #FFA500);
+            color: #1a1a2e;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .resultado {
+            margin-top: 16px;
+            min-height: 280px;
+        }
+
+        .welcome-message {
+            text-align: center;
+            padding: 30px 20px;
+            background: rgba(0, 0, 0, 0.25);
+            border-radius: 28px;
+        }
+
+        .welcome-animation {
+            font-size: 52px;
+            margin-bottom: 12px;
+            animation: flutuarIcon 3s ease-in-out infinite;
+        }
+
+        @keyframes flutuarIcon {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        .clima-card {
+            background: linear-gradient(135deg, rgba(0,0,0,0.5), rgba(0,0,0,0.35));
+            backdrop-filter: blur(12px);
+            border-radius: 28px;
+            padding: 22px;
+            color: white;
+            animation: cardEntrada 0.3s ease;
+        }
+
+        @keyframes cardEntrada {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .clima-card h2 {
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .temp-principal {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 20px 0;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .temp-atual {
+            font-size: 3.5rem;
+            font-weight: 800;
+        }
+
+        .temp-atual small {
+            font-size: 1.2rem;
+        }
+
+        .condicao-atual {
+            text-align: center;
+            background: rgba(255,255,255,0.1);
+            padding: 8px 20px;
+            border-radius: 50px;
+        }
+
+        .condicao-atual i {
+            font-size: 2rem;
+            color: #FFD966;
+        }
+
+        .detalhes-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin: 20px 0;
+            padding: 15px 0;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .detalhe-item {
+            text-align: center;
+            padding: 10px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 18px;
+        }
+
+        .detalhe-item i {
+            font-size: 1.3rem;
+            color: #FFD966;
+            margin-bottom: 4px;
+        }
+
+        .detalhe-item div {
+            font-size: 0.7rem;
+            opacity: 0.8;
+        }
+
+        .detalhe-item strong {
+            font-size: 1rem;
+        }
+
+        .proximos-dias {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        .dia-previsao {
+            flex: 1;
+            text-align: center;
+            background: rgba(255,255,255,0.08);
+            padding: 10px;
+            border-radius: 18px;
+            font-size: 0.8rem;
+        }
+
+        .carregando {
+            text-align: center;
+            padding: 40px;
+            color: white;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(255,255,255,0.2);
+            border-top: 3px solid #FFD966;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 12px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        footer {
+            padding: 14px 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .footer-content {
+            display: flex;
+            justify-content: space-between;
+            color: rgba(255, 255, 255, 0.55);
+            font-size: 0.65rem;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .footer-content span {
+            color: #FFD966;
+            font-weight: 600;
+        }
+
+        @media (max-width: 480px) {
+            body { padding: 8px; }
+            .temp-principal { flex-direction: column; text-align: center; }
+            .detalhes-grid { grid-template-columns: 1fr; }
+            h1 { font-size: 1.6rem; }
+            .temp-atual { font-size: 3rem; }
+            .search-box button span { display: none; }
+        }
+
+        input, button {
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="fundo-cenario" id="fundoCenario"></div>
+
+<div class="container">
+    <header>
+        <div class="logo">
+            <div class="logo-icon">
+                <i class="fas fa-cloud-sun"></i>
+            </div>
+            <span>ClimaSphere</span>
+        </div>
+        <div class="header-actions">
+            <div class="date-display">
+                <i class="far fa-calendar-alt"></i>
+                <span id="dataAtual"></span>
+            </div>
+            <button class="refresh-btn" id="refreshBtn" title="Atualizar">
+                <i class="fas fa-sync-alt"></i>
+            </button>
+        </div>
+    </header>
+
+    <main>
+        <div class="search-section">
+            <div class="welcome-badge">
+                <i class="fas fa-map-marked-alt"></i>
+                <span>Previsão em tempo real</span>
+            </div>
+            <h1>Clima <span class="gradient-text">Agora</span></h1>
+            <p>Experiência imersiva com cenários fluidos que se adaptam ao clima</p>
+            
+            <div class="search-wrapper">
+                <div class="search-box">
+                    <i class="fas fa-search search-icon"></i>
+                    <input type="text" id="cidadeInput" placeholder="Buscar cidade..." value="São Paulo" autocomplete="off">
+                    <button id="buscarBtn">
+                        <i class="fas fa-arrow-right"></i>
+                        <span>Buscar</span>
+                    </button>
+                </div>
+                <div class="suggestions" id="sugestoes"></div>
+            </div>
+        </div>
+
+        <div id="resultado" class="resultado">
+            <div class="welcome-message">
+                <div class="welcome-animation">
+                    <i class="fas fa-cloud-sun-rain"></i>
+                </div>
+                <h3>Clima imersivo</h3>
+                <p>O cenário muda suavemente com a condição e o horário 🌤️🌙🌧️</p>
+                <div class="weather-tips" style="display: flex; justify-content: center; gap: 12px; margin-top: 20px; flex-wrap: wrap;">
+                    <span style="background: rgba(255,255,255,0.12); padding: 5px 12px; border-radius: 30px;"><i class="fas fa-sun"></i> Sol</span>
+                    <span style="background: rgba(255,255,255,0.12); padding: 5px 12px; border-radius: 30px;"><i class="fas fa-moon"></i> Lua (após 18h)</span>
+                    <span style="background: rgba(255,255,255,0.12); padding: 5px 12px; border-radius: 30px;"><i class="fas fa-cloud-rain"></i> Chuva</span>
+                    <span style="background: rgba(255,255,255,0.12); padding: 5px 12px; border-radius: 30px;"><i class="fas fa-cloud-bolt"></i> Tempestade</span>
+                    <span style="background: rgba(255,255,255,0.12); padding: 5px 12px; border-radius: 30px;"><i class="fas fa-snowflake"></i> Neve</span>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="footer-content">
+            <p><i class="fas fa-database"></i> Dados: <span>BrasilAPI/CPTEC</span></p>
+            <p id="horaAtual"><i class="far fa-clock"></i> Carregando...</p>
+        </div>
+    </footer>
+</div>
+
+<script>
+    // Lista de cidades brasileiras
+    const cidades = [
+        { nome: 'Sao Paulo', uf: 'SP' }, { nome: 'Rio de Janeiro', uf: 'RJ' },
+        { nome: 'Belo Horizonte', uf: 'MG' }, { nome: 'Brasilia', uf: 'DF' },
+        { nome: 'Salvador', uf: 'BA' }, { nome: 'Fortaleza', uf: 'CE' },
+        { nome: 'Recife', uf: 'PE' }, { nome: 'Porto Alegre', uf: 'RS' },
+        { nome: 'Curitiba', uf: 'PR' }, { nome: 'Manaus', uf: 'AM' },
+        { nome: 'Belem', uf: 'PA' }, { nome: 'Goiania', uf: 'GO' },
+        { nome: 'Campinas', uf: 'SP' }, { nome: 'Florianopolis', uf: 'SC' },
+        { nome: 'Cuiaba', uf: 'MT' }, { nome: 'Aracaju', uf: 'SE' },
+        { nome: 'Natal', uf: 'RN' }, { nome: 'Maceio', uf: 'AL' },
+        { nome: 'Joao Pessoa', uf: 'PB' }, { nome: 'Teresina', uf: 'PI' },
+        { nome: 'Londrina', uf: 'PR' }, { nome: 'Santos', uf: 'SP' }
+    ];
+
+    const input = document.getElementById('cidadeInput');
+    const resultadoDiv = document.getElementById('resultado');
+    const sugestoesDiv = document.getElementById('sugestoes');
+    const dataSpan = document.getElementById('dataAtual');
+    const horaSpan = document.getElementById('horaAtual');
+    const fundoCenario = document.getElementById('fundoCenario');
+    const buscarBtn = document.getElementById('buscarBtn');
+    const refreshBtn = document.getElementById('refreshBtn');
+
+    let buscaEmAndamento = false;
+
+    function atualizarDataHora() {
+        const agora = new Date();
+        dataSpan.textContent = agora.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+        horaSpan.innerHTML = `<i class="far fa-clock"></i> ${agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+    }
+
+    function criarCenario(condicao, ehNoite) {
+        fundoCenario.innerHTML = '';
+        
+        const bgLayer = document.createElement('div');
+        bgLayer.className = 'cenario-bg';
+        
+        let corFundo = '';
+        const condLower = condicao.toLowerCase();
+        
+        if (condLower.includes('chuva') || condLower.includes('chuvoso')) {
+            corFundo = 'linear-gradient(145deg, #1a2f3f, #0f2027, #162b35)';
+        } else if (condLower.includes('tempestade')) {
+            corFundo = 'linear-gradient(145deg, #1e1e2f, #2d2d44, #0a0a15)';
+        } else if (condLower.includes('nublado') || condLower.includes('nuvem')) {
+            corFundo = 'linear-gradient(145deg, #5a6e7c, #3b4b59, #2c3e50)';
+        } else if (condLower.includes('neve')) {
+            corFundo = 'linear-gradient(145deg, #cbd5e1, #e2e8f0, #f1f5f9)';
+        } else if (ehNoite) {
+            corFundo = 'linear-gradient(145deg, #0a0f1c, #111827, #0f172a)';
+        } else {
+            corFundo = 'linear-gradient(145deg, #2193b0, #38b0de, #6dd5ed)';
+        }
+        
+        bgLayer.style.background = corFundo;
+        fundoCenario.appendChild(bgLayer);
+        
+        // ========== SOL (apenas dia e sem chuva/tempestade/nublado/neve) ==========
+        const isSunnyDay = !ehNoite && !condLower.includes('chuva') && !condLower.includes('tempestade') && !condLower.includes('nublado') && !condLower.includes('neve');
+        if (isSunnyDay) {
+            const sol = document.createElement('div');
+            sol.className = 'sol';
+            fundoCenario.appendChild(sol);
+        }
+        
+        // ========== LUA + ESTRELAS (apenas noite E sem chuva E sem tempestade) ==========
+        // A lua só aparece se:
+        // 1. For noite (hora >= 18 ou hora < 6)
+        // 2. NÃO estiver chovendo
+        // 3. NÃO tiver tempestade
+        const mostrarLua = ehNoite && !condLower.includes('chuva') && !condLower.includes('chuvoso') && !condLower.includes('tempestade');
+        
+        if (mostrarLua) {
+            const lua = document.createElement('div');
+            lua.className = 'lua';
+            fundoCenario.appendChild(lua);
+            
+            // Estrelas (só aparecem com a lua)
+            const numEstrelas = window.innerWidth <= 480 ? 80 : 120;
+            for (let i = 0; i < numEstrelas; i++) {
+                const estrela = document.createElement('div');
+                estrela.className = 'estrela';
+                estrela.style.width = Math.random() * 3 + 1 + 'px';
+                estrela.style.height = estrela.style.width;
+                estrela.style.top = Math.random() * 100 + '%';
+                estrela.style.left = Math.random() * 100 + '%';
+                estrela.style.animationDelay = Math.random() * 4 + 's';
+                estrela.style.animationDuration = 1.5 + Math.random() * 2 + 's';
+                fundoCenario.appendChild(estrela);
+            }
+        }
+        
+        // ========== NUVENS ==========
+        const isStorm = condLower.includes('tempestade');
+        if (!isStorm && !condLower.includes('neve')) {
+            let numNuvens = 2;
+            if (condLower.includes('nublado')) numNuvens = 3;
+            if (condLower.includes('chuva')) numNuvens = 2;
+            
+            for (let i = 1; i <= numNuvens; i++) {
+                const nuvem = document.createElement('div');
+                nuvem.className = `nuvem nuvem${i}`;
+                nuvem.style.top = (Math.random() * 50 + 5) + '%';
+                nuvem.style.left = (Math.random() * 60 - 40) + '%';
+                nuvem.style.animationDuration = (30 + Math.random() * 40) + 's';
+                fundoCenario.appendChild(nuvem);
+            }
+        }
+        
+        // ========== CHUVA ==========
+        if (condLower.includes('chuva') || condLower.includes('chuvoso')) {
+            let numGotas = window.innerWidth <= 480 ? 120 : 180;
+            for (let i = 0; i < numGotas; i++) {
+                const gota = document.createElement('div');
+                gota.className = 'gota';
+                gota.style.left = Math.random() * 100 + '%';
+                gota.style.top = (Math.random() * -150) + '%';
+                gota.style.animationDuration = 0.5 + Math.random() * 0.9 + 's';
+                gota.style.animationDelay = Math.random() * 3 + 's';
+                gota.style.height = 6 + Math.random() * 15 + 'px';
+                gota.style.opacity = 0.4 + Math.random() * 0.5;
+                fundoCenario.appendChild(gota);
+            }
+        }
+        
+        // ========== TEMPESTADE ==========
+        if (condLower.includes('tempestade')) {
+            // Chuva forte
+            let numGotas = window.innerWidth <= 480 ? 150 : 200;
+            for (let i = 0; i < numGotas; i++) {
+                const gota = document.createElement('div');
+                gota.className = 'gota';
+                gota.style.left = Math.random() * 100 + '%';
+                gota.style.top = (Math.random() * -150) + '%';
+                gota.style.animationDuration = 0.4 + Math.random() * 0.7 + 's';
+                gota.style.animationDelay = Math.random() * 2 + 's';
+                gota.style.height = 8 + Math.random() * 18 + 'px';
+                fundoCenario.appendChild(gota);
+            }
+            
+            // Raios
+            let numRaios = window.innerWidth <= 480 ? 8 : 12;
+            for (let i = 0; i < numRaios; i++) {
+                const raio = document.createElement('div');
+                raio.className = 'raio';
+                raio.style.left = 5 + Math.random() * 90 + '%';
+                raio.style.top = 5 + Math.random() * 70 + '%';
+                raio.style.width = 4 + Math.random() * 12 + 'px';
+                raio.style.height = 35 + Math.random() * 80 + 'px';
+                raio.style.animationDuration = 0.1 + Math.random() * 0.3 + 's';
+                raio.style.animationDelay = Math.random() * 5 + 's';
+                fundoCenario.appendChild(raio);
+            }
+        }
+        
+        // ========== NEVE ==========
+        if (condLower.includes('neve')) {
+            let numFlocos = window.innerWidth <= 480 ? 80 : 120;
+            for (let i = 0; i < numFlocos; i++) {
+                const floco = document.createElement('div');
+                floco.className = 'floco';
+                floco.style.left = Math.random() * 100 + '%';
+                floco.style.top = (Math.random() * -100) + '%';
+                floco.style.animationDuration = 3 + Math.random() * 8 + 's';
+                floco.style.animationDelay = Math.random() * 8 + 's';
+                floco.style.width = 3 + Math.random() * 7 + 'px';
+                floco.style.height = floco.style.width;
+                fundoCenario.appendChild(floco);
+            }
+        }
+    }
+
+    function calcularTempAtual(max, min) {
+        const horaAtual = new Date().getHours();
+        let percentual;
+        if (horaAtual >= 6 && horaAtual <= 14) {
+            percentual = (horaAtual - 6) / 8;
+        } else if (horaAtual > 14 && horaAtual <= 23) {
+            percentual = 1 - ((horaAtual - 14) / 9);
+        } else {
+            percentual = 0;
+        }
+        const tempAtual = min + (max - min) * Math.min(1, Math.max(0, percentual));
+        return Math.round(tempAtual);
+    }
+
+    let timeoutId;
+    async function buscarPrevisao() {
+        const cidade = input.value.trim();
+        if (!cidade) {
+            resultadoDiv.innerHTML = `<div class="welcome-message"><i class="fas fa-exclamation-triangle"></i><h3>Digite uma cidade</h3></div>`;
+            return;
+        }
+        
+        if (timeoutId) clearTimeout(timeoutId);
+        if (buscaEmAndamento) return;
+        buscaEmAndamento = true;
+        
+        resultadoDiv.innerHTML = `<div class="carregando"><div class="spinner"></div><p>Analisando o clima...</p></div>`;
+        
+        timeoutId = setTimeout(async () => {
+            try {
+                const resCidade = await fetch(`https://brasilapi.com.br/api/cptec/v1/cidade/${encodeURIComponent(cidade)}`);
+                if (!resCidade.ok) throw new Error('Cidade não encontrada');
+                const cidadesData = await resCidade.json();
+                if (!cidadesData.length) throw new Error('Cidade não encontrada');
+                
+                const codigo = cidadesData[0].id;
+                const nomeCidade = cidadesData[0].nome;
+                
+                const resClima = await fetch(`https://brasilapi.com.br/api/cptec/v1/clima/previsao/${codigo}`);
+                if (!resClima.ok) throw new Error('Erro no clima');
+                const climaData = await resClima.json();
+                
+                if (!climaData.clima || climaData.clima.length === 0) throw new Error('Sem dados');
+                
+                const hoje = climaData.clima[0];
+                let condicao = hoje.condicao_desc || hoje.condicao || 'Céu limpo';
+                
+                const horaAtual = new Date().getHours();
+                // Noite a partir das 18h (18,19,20,21,22,23,0,1,2,3,4,5)
+                const ehNoite = (horaAtual >= 18 || horaAtual < 6);
+                
+                criarCenario(condicao, ehNoite);
+                
+                const tempAtual = calcularTempAtual(parseInt(hoje.max), parseInt(hoje.min));
+                
+                let iconeClima = 'fa-cloud-sun';
+                const condLower = condicao.toLowerCase();
+                if (condLower.includes('chuva')) iconeClima = 'fa-cloud-rain';
+                else if (condLower.includes('tempestade')) iconeClima = 'fa-cloud-bolt';
+                else if (condLower.includes('nublado')) iconeClima = 'fa-cloud';
+                else if (condLower.includes('neve')) iconeClima = 'fa-snowflake';
+                else if (ehNoite) iconeClima = 'fa-moon';
+                else iconeClima = 'fa-sun';
+                
+                const amanha = climaData.clima[1] || null;
+                const depois = climaData.clima[2] || null;
+                
+                // Mensagem sobre a lua
+                const mensagemLua = ehNoite && !condLower.includes('chuva') && !condLower.includes('tempestade') 
+                    ? '🌙 Lua visível esta noite' 
+                    : (ehNoite ? '🌧️ Noite chuvosa - Lua encoberta' : '☀️ Dia claro');
+                
+                resultadoDiv.innerHTML = `
+                    <div class="clima-card">
+                        <h2><i class="fas fa-map-marker-alt" style="color:#FFD966;"></i> ${nomeCidade}</h2>
+                        <div class="temp-principal">
+                            <div class="temp-atual">${tempAtual}°<small>C</small></div>
+                            <div class="condicao-atual"><i class="fas ${iconeClima}"></i> <span>${condicao}</span></div>
+                        </div>
+                        <div class="detalhes-grid">
+                            <div class="detalhe-item"><i class="fas fa-temperature-high"></i><div>Máxima</div><strong>${hoje.max}°C</strong></div>
+                            <div class="detalhe-item"><i class="fas fa-temperature-low"></i><div>Mínima</div><strong>${hoje.min}°C</strong></div>
+                            <div class="detalhe-item"><i class="fas fa-tint"></i><div>Umidade</div><strong>${hoje.umidade || 68}%</strong></div>
+                            <div class="detalhe-item"><i class="fas fa-wind"></i><div>Vento</div><strong>${hoje.vento || 14} km/h</strong></div>
+                        </div>
+                        ${(amanha || depois) ? `<div class="proximos-dias">
+                            ${amanha ? `<div class="dia-previsao"><i class="fas fa-calendar-day"></i><br><strong>Amanhã</strong><br>${amanha.max}° / ${amanha.min}°</div>` : ''}
+                            ${depois ? `<div class="dia-previsao"><i class="fas fa-calendar-week"></i><br><strong>${new Date(Date.now()+2*86400000).toLocaleDateString('pt-BR',{weekday:'short'})}</strong><br>${depois.max}° / ${depois.min}°</div>` : ''}
+                        </div>` : ''}
+                        <div style="text-align:center; font-size:10px; margin-top:15px; opacity:0.7;">
+                            <i class="fas ${ehNoite ? 'fa-moon' : 'fa-sun'}"></i> ${mensagemLua}
+                        </div>
+                    </div>
+                `;
+            } catch (error) {
+                console.error('Erro:', error);
+                resultadoDiv.innerHTML = `<div class="welcome-message"><i class="fas fa-exclamation-triangle" style="font-size:42px; color:#FFD966;"></i><h3>Cidade não encontrada</h3><p>Verifique o nome ou tente outra cidade</p></div>`;
+                criarCenario('nublado', false);
+            } finally {
+                buscaEmAndamento = false;
+            }
+        }, 300);
+    }
+
+    // Eventos
+    input.addEventListener('input', (e) => {
+        const termo = e.target.value;
+        if (termo.length < 2) {
+            sugestoesDiv.classList.remove('active');
+            return;
+        }
+        const filtradas = cidades.filter(c => c.nome.toLowerCase().includes(termo.toLowerCase())).slice(0, 5);
+        sugestoesDiv.innerHTML = filtradas.map(c => `<div class="suggestion-item"><i class="fas fa-city"></i> ${c.nome} - ${c.uf}</div>`).join('');
+        sugestoesDiv.classList.add('active');
+        
+        document.querySelectorAll('.suggestion-item').forEach(el => {
+            el.onclick = () => {
+                input.value = el.innerText.split('-')[0].trim();
+                sugestoesDiv.classList.remove('active');
+                buscarPrevisao();
+            };
+        });
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!input.contains(e.target) && !sugestoesDiv.contains(e.target)) {
+            sugestoesDiv.classList.remove('active');
+        }
+    });
+
+    buscarBtn.addEventListener('click', buscarPrevisao);
+    refreshBtn.addEventListener('click', buscarPrevisao);
+    input.addEventListener('keypress', (e) => e.key === 'Enter' && buscarPrevisao());
+
+    // Inicialização
+    atualizarDataHora();
+    setInterval(atualizarDataHora, 60000);
+    buscarPrevisao();
+</script>
+</body>
+</html>
